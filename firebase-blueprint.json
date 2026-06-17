@@ -1,0 +1,311 @@
+{
+  "entities": {
+    "books": {
+      "title": "Book",
+      "description": "Library book entry",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "author": { "type": "string" },
+        "category": { "type": "string" },
+        "type": { "type": "string", "enum": ["paper", "digital"] },
+        "subCategory": { "type": "string", "enum": ["SGK", "Tham khảo", "Nghiệp vụ", "Video bài giảng"] },
+        "isbn": { "type": "string" },
+        "registrationCodes": { "type": "array", "items": { "type": "string" } },
+        "quantity": { "type": "number" },
+        "available": { "type": "number" },
+        "publisher": { "type": "string" },
+        "publishYear": { "type": "string" },
+        "location": { "type": "string" },
+        "coverUrl": { "type": "string" },
+        "description": { "type": "string" },
+        "ageGroup": { "type": "string", "enum": ["Mầm non", "Tiểu học", "Trung học cơ sở", "Trung học phổ thông", "Tất cả"] },
+        "isDigital": { "type": "boolean" },
+        "digitalUrl": { "type": "string" },
+        "viewCount": { "type": "number" },
+        "averageRating": { "type": "number" },
+        "totalRatings": { "type": "number" },
+        "ratings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "userId": { "type": "string" },
+              "rating": { "type": "number" },
+              "timestamp": { "type": "string", "format": "date-time" }
+            }
+          }
+        },
+        "comments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "userId": { "type": "string" },
+              "userName": { "type": "string" },
+              "userPhotoURL": { "type": "string" },
+              "text": { "type": "string" },
+              "timestamp": { "type": "string", "format": "date-time" }
+            }
+          }
+        },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "quantity"]
+    },
+    "bookProposals": {
+      "title": "Book Proposal",
+      "description": "User suggestions for new books",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "title": { "type": "string" },
+        "author": { "type": "string" },
+        "reason": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "adminNotes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "status"]
+    },
+    "users": {
+      "title": "User",
+      "description": "User profile with role management",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "role": { "type": "string", "enum": ["superadmin", "admin", "teacher", "student"] },
+        "classId": { "type": "string" },
+        "gender": { "type": "string", "enum": ["Nam", "Nữ", "Khác"] },
+        "isProfileComplete": { "type": "boolean" },
+        "photoURL": { "type": "string" },
+        "studentId": { "type": "string" },
+        "readingPoints": { "type": "number", "default": 0 },
+        "badges": { "type": "array", "items": { "type": "string" } },
+        "wishlist": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["email", "role"]
+    },
+    "inventoryLogs": {
+      "title": "Inventory Log",
+      "description": "Tracks stock changes",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["import", "export"] },
+        "bookId": { "type": "string" },
+        "bookTitle": { "type": "string" },
+        "quantity": { "type": "number" },
+        "date": { "type": "string", "format": "date-time" },
+        "operatorId": { "type": "string" }
+      },
+      "required": ["type", "bookId", "quantity", "date"]
+    },
+    "educationDocs": {
+      "title": "Education Document",
+      "description": "Administrative documents",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "docNumber": { "type": "string" },
+        "issueDate": { "type": "string" },
+        "content": { "type": "string" },
+        "fileUrl": { "type": "string" },
+        "category": { "type": "string", "enum": ["policy", "guide", "report", "other"] },
+        "status": { "type": "string", "enum": ["draft", "published"] },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "docNumber", "status"]
+    },
+    "warehouseTemplates": {
+      "title": "Warehouse Template",
+      "description": "Professional templates for library warehouse operations.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "type": { "type": "string", "enum": ["entry", "exit", "other"] },
+        "fileUrl": { "type": "string" },
+        "status": { "type": "string", "enum": ["draft", "published"] },
+        "userId": { "type": "string" },
+        "uploadedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "type", "fileUrl", "status", "userId"]
+    },
+    "borrowings": {
+      "title": "Borrowing Record",
+      "description": "Tracks book mượn/trả",
+      "type": "object",
+      "properties": {
+        "bookId": { "type": "string" },
+        "userId": { "type": "string" },
+        "borrowDate": { "type": "string", "format": "date-time" },
+        "dueDate": { "type": "string", "format": "date-time" },
+        "returnDate": { "type": "string", "format": "date-time" },
+        "status": { "type": "string", "enum": ["requested", "borrowed", "returned", "overdue"] },
+        "approvedBy": { "type": "string" }
+      },
+      "required": ["bookId", "userId", "status"]
+    },
+    "classes": {
+      "title": "Class",
+      "description": "School class information",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "grade": { "type": "string" }
+      },
+      "required": ["name"]
+    },
+    "announcements": {
+      "title": "Announcement",
+      "description": "System-wide announcements",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "type": { "type": "string", "enum": ["info", "warning", "success", "error"] },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "message", "active"]
+    },
+    "bookReports": {
+      "title": "Book Report",
+      "description": "User reports for problematic books",
+      "type": "object",
+      "properties": {
+        "bookId": { "type": "string" },
+        "bookTitle": { "type": "string" },
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "reason": { "type": "string" },
+        "details": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "resolved", "dismissed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["bookId", "userId", "reason", "status"]
+    },
+    "badges": {
+      "title": "Badge",
+      "description": "Achievement badges for the reading competition",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "iconName": { "type": "string" },
+        "pointsRequired": { "type": "number" },
+        "borrowCountRequired": { "type": "number" },
+        "otherCriteria": { "type": "string" },
+        "color": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "iconName"]
+    },
+    "partnerLibraries": {
+      "title": "Partner Library",
+      "description": "Links to external libraries",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "url": { "type": "string" },
+        "logoUrl": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "url"]
+    },
+    "readingLogs": {
+      "title": "Reading Log",
+      "description": "Manual reports of reading progress by students",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "bookTitle": { "type": "string" },
+        "author": { "type": "string" },
+        "pagesRead": { "type": "number" },
+        "timeSpent": { "type": "number" },
+        "review": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] }
+      },
+      "required": ["userId", "bookTitle", "pagesRead", "status", "timestamp"]
+    },
+    "logs": {
+      "title": "Activity Log",
+      "description": "System-wide activity logging",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "action": { "type": "string" },
+        "details": { "type": "string" },
+        "type": { "type": "string", "enum": ["auth", "book", "borrow", "admin", "report"] },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "action", "timestamp"]
+    }
+  },
+  "firestore": {
+    "books/{bookId}": {
+      "schema": "books",
+      "description": "Collection of all library books"
+    },
+    "users/{userId}": {
+      "schema": "users",
+      "description": "User profiles"
+    },
+    "borrowings/{borrowingId}": {
+      "schema": "borrowings",
+      "description": "All borrowing history and active records"
+    },
+    "classes/{classId}": {
+      "schema": "classes",
+      "description": "School classes"
+    },
+    "announcements/{announcementId}": {
+      "schema": "announcements",
+      "description": "System announcements"
+    },
+    "bookReports/{reportId}": {
+      "schema": "bookReports",
+      "description": "User reports for books"
+    },
+    "bookProposals/{proposalId}": {
+      "schema": "bookProposals",
+      "description": "User requests for new books"
+    },
+    "inventoryLogs/{logId}": {
+      "schema": "inventoryLogs",
+      "description": "Import/Export history"
+    },
+    "educationDocs/{docId}": {
+      "schema": "educationDocs",
+      "description": "Official guidelines"
+    },
+    "warehouseTemplates/{templateId}": {
+      "schema": "warehouseTemplates",
+      "description": "Librarian templates"
+    },
+    "partnerLibraries/{partnerId}": {
+      "schema": "partnerLibraries",
+      "description": "External library resources"
+    },
+    "badges/{badgeId}": {
+      "schema": "badges",
+      "description": "Available competition badges"
+    },
+    "readingLogs/{logId}": {
+      "schema": "readingLogs",
+      "description": "Student reading activity reports"
+    },
+    "logs/{logId}": {
+      "schema": "logs",
+      "description": "System activity logs"
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "name": "Thư viện số Trường tiểu học Trần Quốc Toản",
+  "description": "Hệ thống quản lý thư viện trường học tích hợp AI, hỗ trợ mượn trả QR, theo dõi thi đua và nhận diện sách tự động.",
+  "requestFramePermissions": [
+    "camera"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

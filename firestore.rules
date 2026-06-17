@@ -1,0 +1,172 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() { return request.auth != null; }
+    
+    // SuperAdmin identified by email - most robust check
+    function isSuperAdmin() { 
+      return isSignedIn() && 
+             (request.auth.token.email == 'hoc.teacher@gmail.com' || 
+              request.auth.token.email == 'Hoc.teacher@gmail.com');
+    }
+    
+    function isOwner(userId) { return isSignedIn() && request.auth.uid == userId; }
+    
+    // Fetch user data safely
+    function getUserData(uid) {
+      return get(/databases/$(database)/documents/users/$(uid)).data;
+    }
+    
+    function userExists(uid) {
+      return exists(/databases/$(database)/documents/users/$(uid));
+    }
+    
+    // Check if user has a specific role
+    function hasRole(role) { 
+      return isSuperAdmin() || (
+        isSignedIn() && 
+        userExists(request.auth.uid) && 
+        getUserData(request.auth.uid).get('role', 'student') == role
+      );
+    }
+    
+    function isAdmin() { return isSuperAdmin() || hasRole('admin'); }
+    function isTeacher() { return isSuperAdmin() || hasRole('teacher'); }
+    
+    function isTeacherOf(studentId) {
+      return isAdmin() || (
+        isTeacher() && 
+        userExists(request.auth.uid) && 
+        userExists(studentId) &&
+        getUserData(request.auth.uid).get('classId', 'none') == getUserData(studentId).get('classId', 'unknown')
+      );
+    }
+
+    function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+
+    // Books: Browsing allowed for all, management for admins/teachers
+    match /books/{bookId} {
+      allow read: if isSignedIn();
+      allow create, delete: if isAdmin() || isTeacher();
+      allow update: if isSuperAdmin() || isAdmin() || isTeacher() || (
+        isSignedIn() && 
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'comments', 'viewCount', 'ratings', 'averageRating', 'totalRatings'
+        ])
+      );
+    }
+
+    // Users: Protecting sensitive data and roles
+    match /users/{userId} {
+      allow get, list: if isSignedIn();
+      allow create: if isSignedIn();
+      allow update: if isSuperAdmin() 
+                    // Owner can update their own profile but NOT their role or reading points
+                    || (isOwner(userId) && 
+                        request.resource.data.get('role', 'student') == resource.data.get('role', 'student') && 
+                        request.resource.data.get('readingPoints', 0) == resource.data.get('readingPoints', 0))
+                    // Admin can update students
+                    || (isAdmin() && resource.data.get('role', 'student') == 'student')
+                    // Teacher can update their students
+                    || (isTeacherOf(userId) && resource.data.get('role', 'student') == 'student');
+      
+      allow delete: if isSuperAdmin()
+                    // Admin can delete students
+                    || (isAdmin() && resource.data.get('role', 'student') == 'student')
+                    // Teacher can delete their students
+                    || (isTeacherOf(userId) && resource.data.get('role', 'student') == 'student');
+    }
+
+    // Borrowings
+    match /borrowings/{borrowingId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow update: if isAdmin() || isTeacherOf(resource.data.userId);
+      allow delete: if isAdmin();
+    }
+
+    // Book Proposals
+    match /bookProposals/{proposalId} {
+      allow read: if isAdmin() || isTeacher() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow update: if isAdmin() || isTeacher() || (isOwner(resource.data.userId) && resource.data.status == 'pending');
+      allow delete: if isAdmin() || isTeacher() || (isOwner(resource.data.userId) && resource.data.status == 'pending');
+    }
+
+    // Inventory Logs
+    match /inventoryLogs/{logId} {
+      allow read, write: if isAdmin() || isTeacher();
+    }
+
+    // Education Docs
+    match /educationDocs/{docId} {
+      allow read: if isSignedIn() && (
+        resource.data.get('status', 'published') == 'published' || 
+        isAdmin() || 
+        (isTeacher() && resource.data.get('createdBy', '') == request.auth.uid)
+      );
+      allow create, update, delete: if isAdmin() || isTeacher();
+    }
+
+    // Partner Libraries
+    match /partnerLibraries/{partnerId} {
+      allow read: if isSignedIn();
+      allow create, update, delete: if isAdmin() || isTeacher();
+    }
+
+    // Classes
+    match /classes/{classId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin() || (isTeacher() && getUserData(request.auth.uid).get('classId', 'none') == classId);
+    }
+
+    // Logs
+    match /logs/{logId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn();
+    }
+
+    // Announcements
+    match /announcements/{announcementId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin() || isTeacher();
+    }
+
+    // Book Reports
+    match /bookReports/{reportId} {
+      allow read: if isAdmin() || isTeacher();
+      allow create: if isSignedIn();
+      allow update, delete: if isAdmin() || isTeacher();
+    }
+
+    // Badges
+    match /badges/{badgeId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin() || isTeacher();
+    }
+
+    // Reading Logs
+    match /readingLogs/{logId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow update: if isOwner(resource.data.userId) || isAdmin() || isTeacher();
+      allow delete: if isAdmin() || isTeacher();
+    }
+
+    // Warehouse Templates
+    match /warehouseTemplates/{templateId} {
+      allow read: if isSignedIn() && (
+        resource.data.get('status', 'published') == 'published' || 
+        isAdmin() || 
+        (isTeacher() && resource.data.get('userId', '') == request.auth.uid)
+      );
+      allow write: if isAdmin() || isTeacher();
+    }
+  }
+}
